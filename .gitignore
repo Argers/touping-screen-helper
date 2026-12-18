@@ -1,0 +1,41 @@
+# ===== Python 缓存 =====
+__pycache__/
+*.py[cod]
+
+# ===== PyInstaller 构建中间产物（成品 exe 在仓库根目录，不受影响）=====
+build/
+build_gui/
+build_watch/
+dist/
+dist_gui/
+dist_watch/
+*.spec.bak
+
+# ===== 安卓构建中间产物 =====
+_apk/build/
+_apk/*.json
+_apk/*.aar
+_apk/aidl-sources.jar
+_apk/shizuku-aidl.jar
+_apk/aidlmeta.xml
+_apk/mg_nightly.txt
+_apk/test_master.aidl
+_apk/t11.7.0/
+_apk/t12.9.1/
+_apk/t12.14.0/
+
+# ===== 日志与临时文件 =====
+*.log
+lock_monitor_result.txt
+*.idsig
+*.tmp
+
+# ===== WorkBuddy 会话数据（项目元信息，不发布）=====
+.workbuddy/
+
+# 签名密钥（构建脚本自动生成，不入库）
+_apk/debug.keystore
+
+# 抓取失败的临时文件
+_apk/mg_*.txt
+aidlvers.json

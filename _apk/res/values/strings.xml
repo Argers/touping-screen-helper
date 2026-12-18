@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">投屏黑屏助手</string>
+    <string name="app_name_formal">投屏黑屏助手 · 投屏不断连</string>
+    <string name="accessibility_desc">长按音量上键恢复亮屏，长按下键黑屏继续投屏。短按仍可正常调节音量。</string>
+    <string name="short_black">黑屏投屏</string>
+    <string name="short_black_long">手机黑屏·继续投屏</string>
+    <string name="short_wake">恢复亮屏</string>
+    <string name="short_wake_long">恢复手机亮屏</string>
+    <string name="widget_label">投屏开关</string>
+</resources>

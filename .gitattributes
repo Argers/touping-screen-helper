@@ -1,0 +1,15 @@
+# 统一换行符，避免 .bat 脚本在 Linux/macOS 克隆后被破坏
+*.bat text eol=crlf
+*.sh  text eol=lf
+*.py  text eol=lf
+*.java text eol=lf
+*.xml text eol=lf
+*.md  text eol=lf
+
+# 二进制文件不换行符转换（含中文文件名的成品）
+*.exe binary
+*.apk binary
+*.jar binary
+*.aar binary
+*.png binary
+*.ico binary

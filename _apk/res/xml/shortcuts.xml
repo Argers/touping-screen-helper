@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="black"
+        android:enabled="true"
+        android:icon="@drawable/widget_bg"
+        android:shortcutShortLabel="@string/short_black"
+        android:shortcutLongLabel="@string/short_black_long">
+        <intent
+            android:action="com.cast.ctrl.action.SHORTCUT"
+            android:targetPackage="com.cast.ctrl"
+            android:targetClass="com.cast.ctrl.ShortcutActivity">
+            <extra android:name="op" android:value="black" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="wake"
+        android:enabled="true"
+        android:icon="@drawable/widget_bg"
+        android:shortcutShortLabel="@string/short_wake"
+        android:shortcutLongLabel="@string/short_wake_long">
+        <intent
+            android:action="com.cast.ctrl.action.SHORTCUT"
+            android:targetPackage="com.cast.ctrl"
+            android:targetClass="com.cast.ctrl.ShortcutActivity">
+            <extra android:name="op" android:value="wake" />
+        </intent>
+    </shortcut>
+</shortcuts>

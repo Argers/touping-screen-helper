@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 浅色主题：玻璃白 + 柔和彩色光斑 -->
+    <color name="purple">#7355F2</color>
+    <color name="purple_dark">#5338C8</color>
+    <color name="bg">#EEF1F8</color>
+    <color name="glass_fill">#B8FFFFFF</color>
+    <color name="glass_stroke">#7FFFFFFF</color>
+    <color name="txt">#1F2438</color>
+    <color name="txt_sub">#5D6380</color>
+    <color name="teal">#0E9A86</color>
+    <color name="red">#DC4F5A</color>
+    <color name="divider">#D9DEEC</color>
+    <color name="glow1">#2F7B5CFF</color>
+    <color name="glow2">#2427D3C5</color>
+    <color name="glow3">#22FF9EC4</color>
+</resources>

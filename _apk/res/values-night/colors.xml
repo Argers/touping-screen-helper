@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 深色主题：暗玻璃 + 低亮度彩色光斑 -->
+    <color name="purple">#9B85FF</color>
+    <color name="purple_dark">#6E55D8</color>
+    <color name="bg">#10121C</color>
+    <color name="glass_fill">#26FFFFFF</color>
+    <color name="glass_stroke">#33FFFFFF</color>
+    <color name="txt">#ECEFF8</color>
+    <color name="txt_sub">#A0A6C4</color>
+    <color name="teal">#37C7B0</color>
+    <color name="red">#FF6B73</color>
+    <color name="divider">#2A2E40</color>
+    <color name="glow1">#3A4A2E8A</color>
+    <color name="glow2">#241A4F6B</color>
+    <color name="glow3">#181F6E5C</color>
+</resources>
