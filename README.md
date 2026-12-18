@@ -4,6 +4,12 @@
 
 适用背景：荣耀 MagicOS 10/11（Android 16/17）等系统，投屏后锁屏或按电源键熄屏会让视频停播。本方案通过只关闭手机物理屏幕面板、保持系统处于 Awake 状态，实现「手机黑屏、电脑继续播放」，退出投屏或反向操作即恢复亮屏。
 
+## 下载（推荐）
+
+**无需编译，直接下载已打包好的成品：** 👉 [Releases 下载页](https://github.com/Argers/touping-screen-helper/releases)（当前版本 [v1.0.0](https://github.com/Argers/touping-screen-helper/releases/tag/v1.0.0)）
+
+下载页内含 Android APK 和 Windows 全套 EXE / BAT。文件名对照表见 Release 说明。
+
 ## 功能特性
 
 - 手机黑屏后继续投屏播放，系统不休眠、投屏不断连
