@@ -603,6 +603,17 @@ class EdgeDocks:
 # ---------------- 悬浮球 ----------------
 class FloatBall(tk.Toplevel):
     SIZE = 60
+    TRANS = "#ff00ff"   # 透明键色：窗口/画布里这个颜色会被 Windows 抠成透明
+
+    @staticmethod
+    def _mix(c1, c2, t):
+        """把两个 #rrggbb 颜色按 t(0~1) 线性混合，用于画球面渐变。"""
+        r1, g1, b1 = int(c1[1:3], 16), int(c1[3:5], 16), int(c1[5:7], 16)
+        r2, g2, b2 = int(c2[1:3], 16), int(c2[3:5], 16), int(c2[5:7], 16)
+        r = round(r1 + (r2 - r1) * t)
+        g = round(g1 + (g2 - g1) * t)
+        b = round(b1 + (b2 - b1) * t)
+        return "#%02x%02x%02x" % (r, g, b)
 
     def __init__(self, master, on_action, get_pos, on_pos,
                  get_dock_side=None, dock_enabled=True):
@@ -613,7 +624,12 @@ class FloatBall(tk.Toplevel):
         self.on_pos = on_pos
         self.overrideredirect(True)
         self.attributes("-topmost", True)
-        self.configure(bg=PURPLE)
+        # 圆形透明：把窗口四角抠成透明，视觉上只剩一个球
+        self.configure(bg=self.TRANS)
+        try:
+            self.attributes("-transparentcolor", self.TRANS)
+        except Exception:
+            pass
         px, py = self.get_pos()
         if px is None or py is None:
             px = master.winfo_screenwidth() - self.SIZE - 24
@@ -621,7 +637,7 @@ class FloatBall(tk.Toplevel):
         self.geometry("%dx%d+%d+%d" % (self.SIZE, self.SIZE, px, py))
 
         self.canvas = tk.Canvas(self, width=self.SIZE, height=self.SIZE,
-                                bg=PURPLE, highlightthickness=0, cursor="hand2")
+                                bg=self.TRANS, highlightthickness=0, cursor="hand2")
         self.canvas.pack()
         self._draw_normal()
 
@@ -674,15 +690,36 @@ class FloatBall(tk.Toplevel):
         self.after(120, self._tick_loop)
 
     def _draw_normal(self, hover=False):
+        """液态玻璃球：球面径向渐变 + 顶部高光 + 玻璃描边，四角透明。"""
         c = self.canvas
         c.delete("all")
         s = self.SIZE
-        fill = "#8f74ff" if not hover else "#9d84ff"
-        c.create_oval(2, 2, s - 2, s - 2, fill=fill, outline="#b9a7ff", width=2)
-        c.create_text(s / 2, s / 2 - 2, text="◈", fill="#ffffff",
-                      font=("Segoe UI Symbol", 24))
-        c.create_text(s / 2, s - 13, text="投屏", fill="#e6deff",
-                      font=("Microsoft YaHei UI", 7))
+        m = 3                       # 球体外留白，保证圆外区域是透明键色
+        x0, y0, x1, y1 = m, m, s - m, s - m
+
+        # 球面主体：外圈深 -> 中心亮，多层同心圆叠加出立体渐变
+        edge = "#5b40d4" if not hover else "#7d63f0"
+        core = "#a98dff" if not hover else "#cbbaff"
+        layers = 14
+        span = x1 - x0
+        for i in range(layers):
+            t = i / (layers - 1.0)          # 0 外圈 -> 1 中心
+            col = self._mix(edge, core, t)
+            inset = span * 0.5 * (i / layers) * 0.92
+            c.create_oval(x0 + inset, y0 + inset, x1 - inset, y1 - inset,
+                          fill=col, outline="")
+
+        # 顶部弧形高光（玻璃反光）
+        hl = self._mix(core, "#ffffff", 0.5)
+        c.create_oval(x0 + 11, y0 + 6, x1 - 12, y0 + 23, fill=hl, outline="")
+
+        # 玻璃描边（亮白紫）
+        c.create_oval(x0 + 1, y0 + 1, x1 - 1, y1 - 1,
+                      outline=self._mix("#ffffff", edge, 0.3), width=2)
+
+        # 中心图标
+        c.create_text(s / 2, s / 2 + 1, text="◈", fill="#ffffff",
+                      font=("Segoe UI Symbol", 22, "bold"))
 
     def _down(self, e):
         self._dx = e.x

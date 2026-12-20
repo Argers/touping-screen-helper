@@ -1,0 +1,90 @@
+【原创】从熄屏停播到只关物理面板：一次投屏黑屏方案的分析与实现（附工具+源码）
+
+0x00 写在前面
+这不是破解软件，是一次系统行为分析 + 工具开发。
+问题：手机投屏到电脑看视频，锁屏或按电源键熄屏后，电脑端就停播。MagicOS 10（Android 16）正常，升级到 MagicOS 11（Android 17）后失效。
+本文记录完整的分析思路、验证方法和最终实现，工具已开源。
+
+0x01 现象定位
+复现步骤很简单：投屏 → 按电源键 → 电脑端画面定格。
+用 adb 在熄屏前后各抓一次状态对比：
+
+  adb shell dumpsys power | grep -i wakefulness
+  adb shell dumpsys display
+  adb shell dumpsys activity services
+
+关键发现：
+- 直接执行 cmd display power-off 黑屏后，mWakefulness 从 Awake 掉到 Asleep/Doze，逻辑显示被关闭，投屏的虚拟屏停止渲染 → 电脑端停播。
+- 我们真正需要的状态是：物理面板 off，但系统 Wakefulness 保持 Awake，逻辑屏继续合成。
+
+0x02 突破口：SurfaceControl 隐藏 API
+Android 的显示电源状态由 SurfaceControl 控制，系统里有这么一对隐藏方法：
+
+  SurfaceControl.getInternalDisplayToken()      // 拿到内置物理屏的 IBinder token
+  SurfaceControl.setDisplayPowerMode(IBinder token, int mode)  // mode: 0=OFF, 2=ON
+
+重点：这个方法只作用于物理显示面板，不改系统 wakefulness，逻辑屏和虚拟显示照常工作。
+用反射调用即可（无需 root，用 Shizuku 的 shell 身份执行）：
+
+  Class<?> sc = Class.forName("android.view.SurfaceControl");
+  Method get = sc.getDeclaredMethod("getInternalDisplayToken");
+  Object token = get.invoke(null);
+  Method set = sc.getDeclaredMethod("setDisplayPowerMode",
+                    Class.forName("android.os.IBinder"), int.class);
+  set.invoke(null, token, 0);   // 关物理面板
+
+打包成 jar 后用 app_process 跑：
+
+  app_process -Djava.class.path=/data/local/tmp/screenctl.jar / com.cast.ScreenCtl off
+
+验证：执行后 mWakefulness 仍为 Awake，手机屏灭，电脑端继续播放。方案成立。
+
+0x03 权限通道
+两段（任选）：
+- Shizuku：无需 root，通过 adb 或无线调试激活，App 申请 binder 后以 shell 身份执行。
+- Shevery：同样思路的替代方案。
+坑：Manifest 里必须声明 moe.shizuku.manager.permission.API_V23，否则 binder 拿不到。
+
+0x04 做成工具
+手机端 APK「投屏黑屏助手」：
+- 触发：音量键长按（毫秒数可自定义）、翻转手机、悬浮球、通知栏、小组件、AI 键
+- 保活：常驻通知、最近任务隐藏、自启动与后台运行、忽略电池优化、PARTIAL_WAKE_LOCK
+- UI：深浅色自适应、挖孔屏安全区、液态玻璃风格
+
+PC 端（Python + pywin32 + tkinter）：
+- GUI 版：全局热键 Ctrl+Alt+B/W/H/F、托盘、贴边隐藏
+- 精简版、联动守护、挂钩控制等组件
+- 黑/亮屏同样是 push screenctl.jar 后 app_process 执行，兼容各家投屏软件
+
+0x05 几个值得记的逆向/调试点
+1. 音量键为什么不响应：MagicOS 的 MediaSessionService 以 asSystem 方式分发音量键事件，无障碍服务的 onKeyEvent 收不到。最终在 Activity 的 dispatchKeyEvent 里前台拦截才拿到。
+2. 长按音量会调到最大并震动：系统把长按当连续调节。处理办法是 DOWN 时吞掉事件并启动定时器，repeat 全吞，到时长按直接执行黑/亮屏且完全不碰音量；短按则在 UP 时自己补偿一格音量，避免系统连调。
+3. 翻转提示闪烁：加速度传感器是电平触发，改成边沿触发（同朝向只触发一次）+ 静默执行。
+4. 黑屏久置后失效：进程被系统回收。加唤醒锁 + Doze 白名单 + 开机广播恢复服务。
+5. 通知不显示：Android 13+ 要动态申请 POST_NOTIFICATIONS，且渠道 importance 要设对，前台服务启动后主动刷新一次。
+6. 自动旋转关不掉：Manifest 里 screenOrientation 写成 fullSensor 会绕过系统旋转开关，改成 unspecified 跟随系统。
+7. 最近任务隐藏关不掉：setExcludeFromRecents(true) 是 task 级持久标记，关闭时必须显式 setExcludeFromRecents(false)。
+
+0x06 使用与下载
+1. 激活 Shizuku（或 Shevery）→ 安装 APK → 按提示授权
+2. 设置页开启常驻通知与需要的触发方式
+3. 投屏后长按音量键/翻转手机即可黑屏，电脑继续播；反向操作恢复亮屏
+
+Release（APK + 全套 EXE/BAT 成品）：
+  https://github.com/Argers/touping-screen-helper/releases/tag/v1.0.0
+源码（含 jar 源码、构建脚本、Python 源码）：
+  https://github.com/Argers/touping-screen-helper
+
+0x07 已知限制
+- 测试机型：荣耀 Magic8 Pro / MagicOS 11 / Android 17
+- 普通 App 无法保证极端内存紧张时 100% 不被杀，建议保持常驻通知开启
+- Android 7.0 以下不适用
+
+0x08 结尾
+纯技术分享，工具开源。欢迎讨论 SurfaceControl 的其他玩法，或者更好的保活思路。
+
+【配图建议，发帖时插入】
+1. dumpsys power 对比图（关屏前后 mWakefulness 都是 Awake）
+2. 反射调用核心代码截图
+3. App 主界面与通知栏截图
+4. 黑屏状态下电脑端继续播放的实拍

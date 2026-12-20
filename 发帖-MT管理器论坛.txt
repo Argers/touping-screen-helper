@@ -1,0 +1,71 @@
+【技术分享】投屏后手机黑屏但电脑继续播——绕过 MagicOS 熄屏停播限制（Shizuku 免 Root，附 APK+源码）
+
+一、问题背景
+手机投屏到电脑（Android_Dex / Escrcpy 等）看视频，只要锁屏或按电源键熄屏，电脑端画面就卡住停播。
+从 MagicOS 10（Android 16）升到 MagicOS 11（Android 17）后出现的。老系统按电源键黑屏，电脑照样播；升级后不行了。
+
+二、排查过程
+用 adb 抓了熄屏前后的状态：
+
+  dumpsys power | grep mWakefulness
+  dumpsys display
+
+发现关键点：常用的 cmd display power-off 会把「逻辑显示屏」一起关掉，投屏所用的虚拟显示随之停止渲染，所以电脑端停播。
+我们要的是：只关手机的物理屏幕面板，让系统保持在 Awake、逻辑屏继续渲染——这样投屏不断。
+
+三、技术实现
+用 Shizuku（或 Shevery）的 shell 权限执行 app_process，反射调用隐藏 API：
+
+  Class<?> sc = Class.forName("android.view.SurfaceControl");
+  Object token = sc.getDeclaredMethod("getInternalDisplayToken").invoke(null);
+  sc.getDeclaredMethod("setDisplayPowerMode", IBinder.class, int.class)
+    .invoke(null, token, 0);   // mode=0 关屏，mode=2 亮屏
+
+关屏后再看 dumpsys power，mWakefulness 依然是 Awake，电脑端继续播放，实测通过。
+
+四、做成的工具
+1. 手机端 APK（投屏黑屏助手）
+   - 触发方式：音量键长按（时长可自定义）、翻转手机、悬浮球、通知栏、桌面小组件、AI 键快捷方式
+   - 保活：常驻通知、最近任务隐藏、自启动与后台运行、忽略电池优化、唤醒锁
+   - UI：深浅色自适应、挖孔屏安全区适配、液态玻璃+3D 圆角按钮
+   - 权限：Shizuku / Shevery，免 root
+
+2. Windows 电脑端
+   - 投屏助手.exe：完整 GUI，全局快捷键 Ctrl+Alt+B 黑屏 / W 亮屏 / H 隐藏 / F 悬浮球，托盘常驻，贴边隐藏
+   - 投屏助手-精简版.exe：无界面版
+   - 另有联动守护、挂钩控制、dex_launcher 等可选组件
+   - 兼容任意投屏软件（Android_Dex、Escrcpy 等都测过）
+
+五、踩过的坑（重点）
+1. Shizuku binder 拿不到：Manifest 必须加 moe.shizuku.manager.permission.API_V23，只申请普通权限没用。
+2. 常驻通知看不见：Android 13+ 必须运行时动态申请 POST_NOTIFICATIONS，光在 Manifest 声明会被系统直接拦截。
+3. 音量键拦不住：MagicOS 的 MediaSessionService 会把音量键当系统媒体键处理，无障碍 onKeyEvent 根本收不到。最后改成在 MainActivity.dispatchKeyEvent 前台拦截，长按期间不碰音量，短按抬键时自己补偿一格音量——这样长按不会调到最大音量也不会震动。
+4. 翻转提示一直闪：改成边沿触发，同一朝向只触发一次，去掉 toast。
+5. app_process 执行 jar 时报 NoClassDefFoundError：build 脚本吞掉了 javac 错误，装进去的还是旧包。编译校验要认真看。
+6. 黑屏久置后按键/翻转失效：进程被系统杀了。加了 PARTIAL_WAKE_LOCK + Doze 白名单 + 开机自启 + 三个保活开关。
+
+六、使用方法
+1. 手机安装 Shizuku 并启动授权（或装 Shevery 并激活）
+2. 安装本工具 APK，打开后按提示授权
+3. 进「设置/保活」页，点「通知权限」开启常驻通知，再打开需要的触发方式
+4. 开始投屏，需要黑屏时长按音量键（或翻转手机/点悬浮球）
+5. 手机屏灭但电脑继续播；退出投屏或反向操作即恢复亮屏
+
+七、下载与源码
+GitHub Release（含 APK 与各 EXE 成品，直接下载）：
+  https://github.com/Argers/touping-screen-helper/releases/tag/v1.0.0
+GitHub 仓库（完整源码 + 构建脚本）：
+  https://github.com/Argers/touping-screen-helper
+
+八、测试环境与已知限制
+测试机型：荣耀 Magic8 Pro，MagicOS 11 / Android 17，挖孔屏。
+限制：普通 App 无法保证系统极端内存紧张时 100% 不被杀，建议保持常驻通知开启；Android 7.0 以下不支持本方案。
+
+九、结语
+源码全开放，欢迎反馈问题和改进建议。
+
+【配图建议，发帖时插入】
+1. 主界面截图（控制页 + 设置页）
+2. 常驻通知下拉截图（带黑屏/亮屏按钮）
+3. dumpsys power 显示 mWakefulness=Awake 的终端截图
+4. 手机黑屏但电脑端继续播放的实拍
